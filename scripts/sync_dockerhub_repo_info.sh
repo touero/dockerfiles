@@ -5,7 +5,30 @@ set -euo pipefail
 : "${DOCKERHUB_TOKEN:?DOCKERHUB_TOKEN is required}"
 
 CATEGORY="${CATEGORY:-}"
-REPOS=(fileserver gitweb wechat)
+# Space-separated repos to skip; all remaining services get synced.
+EXCLUDE_REPOS="${EXCLUDE_REPOS:-}"
+
+# Discover services: top-level dirs containing both a Dockerfile and a README.md.
+REPOS=()
+for dir in */; do
+  dir="${dir%/}"
+  [[ -f "${dir}/Dockerfile" && -f "${dir}/README.md" ]] || continue
+  skip=false
+  for ex in ${EXCLUDE_REPOS}; do
+    if [[ "${dir}" == "${ex}" ]]; then
+      skip=true
+      break
+    fi
+  done
+  if [[ "${skip}" == false ]]; then
+    REPOS+=("${dir}")
+  fi
+done
+
+if (( ${#REPOS[@]} == 0 )); then
+  echo "No repositories to sync." >&2
+  exit 1
+fi
 
 jwt="$(curl -fsSL -X POST https://hub.docker.com/v2/users/login/ \
   -H 'Content-Type: application/json' \

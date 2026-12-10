@@ -7,6 +7,10 @@ on:
         description: Optional Docker Hub category slug (applies to all repos)
         required: false
         type: string
+      exclude_repos:
+        description: Space-separated service dirs to skip (default sync all)
+        required: false
+        type: string
 
 jobs:
   sync-repo-info:
@@ -23,4 +27,5 @@ jobs:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
           CATEGORY: ${{ github.event.inputs.category }}
+          EXCLUDE_REPOS: ${{ vars.EXCLUDE_REPOS || github.event.inputs.exclude_repos }}
         run: ./scripts/sync_dockerhub_repo_info.sh
